@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Focus — Productivity Suite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0a;--bg2:#111;--bg3:#181818;--bg4:#202020;--bg5:#2a2a2a;
+  --border:#2a2a2a;--border2:#333;--border3:#3d3d3d;
+  --text:#f0f0f0;--text2:#a0a0a0;--text3:#666;
+  --white:#fff;--accent:#e8e8e8;
+  --rad:16px;--rad-sm:10px;--rad-xs:7px;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  --trans:all 0.22s cubic-bezier(0.4,0,0.2,1);
+}
+html{font-size:16px;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+input,textarea,select{font-family:var(--font);color:var(--text);background:var(--bg3);border:1px solid var(--border);border-radius:var(--rad-sm);padding:10px 14px;font-size:14px;outline:none;transition:var(--trans);width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--border3);background:var(--bg4)}
+input::placeholder,textarea::placeholder{color:var(--text3)}
+button{font-family:var(--font);cursor:pointer;border:none;background:none;transition:var(--trans)}
+select option{background:var(--bg3)}
+
+/* LAYOUT */
+#app{display:flex;flex-direction:column;min-height:100vh}
+#main{flex:1;overflow-y:auto;padding-bottom:80px}
+.page{display:none;padding:24px 20px;animation:fadeUp 0.28s ease both}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+
+/* NAV */
+#nav{position:fixed;bottom:0;left:0;right:0;background:rgba(10,10,10,0.92);backdrop-filter:blur(20px);border-top:1px solid var(--border);z-index:100;padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+.nav-inner{display:flex;justify-content:space-around;max-width:600px;margin:0 auto}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 20px;border-radius:var(--rad-sm);color:var(--text3);font-size:11px;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;transition:var(--trans)}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:var(--trans)}
+.nav-btn.active{color:var(--white)}
+.nav-btn.active svg{stroke:var(--white)}
+.nav-btn:hover{color:var(--text)}
+
+/* HEADER */
+.page-header{margin-bottom:24px}
+.page-header h1{font-size:28px;font-weight:600;letter-spacing:-0.5px;color:var(--white)}
+.page-header p{color:var(--text2);font-size:14px;margin-top:4px}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rad);padding:18px;margin-bottom:12px;transition:var(--trans)}
+.card:hover{border-color:var(--border2)}
+.card-sm{padding:14px;border-radius:var(--rad-sm)}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rad-sm);padding:14px 16px}
+.stat-card .num{font-size:26px;font-weight:600;color:var(--white);font-variant-numeric:tabular-nums}
+.stat-card .lbl{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin-top:2px}
+
+/* PROGRESS BAR */
+.prog-track{background:var(--bg4);border-radius:99px;overflow:hidden;height:6px}
+.prog-fill{height:100%;border-radius:99px;background:var(--white);transition:width 0.5s cubic-bezier(0.4,0,0.2,1)}
+.prog-fill.goal{background:var(--text2)}
+
+/* PRIORITY BADGES */
+.badge{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:3px 9px;border-radius:99px;letter-spacing:0.03em}
+.badge-low{background:#1a1a1a;color:var(--text2);border:1px solid var(--border2)}
+.badge-mid{background:#1e1e1e;color:#c0c0c0;border:1px solid #303030}
+.badge-high{background:#222;color:var(--white);border:1px solid var(--border3)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:var(--rad-sm);font-size:14px;font-weight:500;transition:var(--trans)}
+.btn-primary{background:var(--white);color:#000}
+.btn-primary:hover{background:var(--accent)}
+.btn-ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg4);color:var(--text)}
+.btn-icon{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--rad-xs);background:var(--bg3);color:var(--text2);border:1px solid var(--border)}
+.btn-icon:hover{background:var(--bg4);color:var(--text)}
+.btn-icon svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* SEARCH */
+.search-wrap{position:relative;margin-bottom:16px}
+.search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--text3);fill:none;stroke-width:1.8;stroke-linecap:round}
+.search-wrap input{padding-left:38px}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex;animation:fadeIn 0.18s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:20px;padding:24px;width:100%;max-width:440px;animation:slideUp 0.22s cubic-bezier(0.4,0,0.2,1)}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal h2{font-size:18px;font-weight:600;margin-bottom:18px;color:var(--white)}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px;font-weight:500;letter-spacing:0.03em;text-transform:uppercase}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-actions .btn{flex:1;justify-content:center}
+
+/* TODO ITEM */
+.todo-item{display:flex;align-items:flex-start;gap:12px}
+.todo-check{width:22px;height:22px;min-width:22px;border:1.5px solid var(--border3);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-top:2px;transition:var(--trans)}
+.todo-check.done{background:var(--white);border-color:var(--white)}
+.todo-check.done svg{display:block}
+.todo-check svg{display:none;width:13px;height:13px;stroke:#000;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.todo-content{flex:1;min-width:0}
+.todo-title{font-size:15px;font-weight:500;color:var(--white);transition:var(--trans)}
+.todo-title.done{text-decoration:line-through;color:var(--text3)}
+.todo-meta{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.todo-date{font-size:12px;color:var(--text3)}
+.todo-actions{display:flex;gap:6px;opacity:0;transition:var(--trans)}
+.card:hover .todo-actions{opacity:1}
+.empty-state{text-align:center;padding:48px 20px;color:var(--text3)}
+.empty-state svg{width:40px;height:40px;stroke:var(--border3);fill:none;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;margin:0 auto 12px;display:block}
+.empty-state p{font-size:15px}
+
+/* GOAL ITEM */
+.goal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.goal-name{font-size:16px;font-weight:600;color:var(--white)}
+.goal-desc{font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.5}
+.goal-foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.goal-pct{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--text)}
+.goal-date{font-size:12px;color:var(--text3)}
+.done-chip{background:var(--bg4);color:var(--text3);font-size:11px;padding:3px 9px;border-radius:99px;letter-spacing:0.04em;text-transform:uppercase;font-weight:500}
+
+/* GYM */
+.workout-plan{border:1px solid var(--border);border-radius:var(--rad);overflow:hidden;margin-bottom:12px}
+.plan-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--bg2);cursor:pointer;transition:var(--trans)}
+.plan-header:hover{background:var(--bg3)}
+.plan-header-left{display:flex;align-items:center;gap:12px}
+.plan-name{font-size:16px;font-weight:600;color:var(--white)}
+.plan-count{font-size:12px;color:var(--text3)}
+.plan-chevron{width:18px;height:18px;stroke:var(--text3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform 0.2s}
+.plan-body{display:none;padding:0 18px 18px;background:var(--bg2);border-top:1px solid var(--border)}
+.plan-body.open{display:block}
+.plan-header.open .plan-chevron{transform:rotate(180deg)}
+.ex-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);transition:var(--trans)}
+.ex-row:last-child{border-bottom:none}
+.ex-row.checked{opacity:0.45}
+.ex-check{width:22px;height:22px;min-width:22px;border:1.5px solid var(--border3);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:var(--trans);flex-shrink:0}
+.ex-check.on{background:var(--white);border-color:var(--white)}
+.ex-check.on svg{display:block}
+.ex-check svg{display:none;width:13px;height:13px;stroke:#000;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ex-main{flex:1;min-width:0}
+.ex-name{font-size:14px;font-weight:500;color:var(--text);transition:var(--trans)}
+.ex-row.checked .ex-name{text-decoration:line-through;color:var(--text3)}
+.ex-stats{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap;align-items:center}
+.ex-stat{font-size:12px;color:var(--text3);background:var(--bg4);padding:3px 9px;border-radius:6px;font-family:var(--mono)}
+.ex-weight-wrap{display:flex;align-items:center;gap:4px;background:var(--bg4);border-radius:6px;border:1px solid var(--border);overflow:hidden}
+.ex-weight-wrap:focus-within{border-color:var(--border3)}
+.wt-btn{width:28px;height:28px;display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:16px;font-weight:500;flex-shrink:0;transition:var(--trans)}
+.wt-btn:hover{background:var(--bg5);color:var(--white)}
+.wt-input{width:52px;background:transparent;border:none;text-align:center;font-size:12px;font-family:var(--mono);color:var(--text);padding:4px 0;height:28px}
+.wt-input:focus{outline:none}
+.wt-kg{font-size:11px;color:var(--text3);padding-right:7px;font-family:var(--mono)}
+.add-ex-btn{display:flex;align-items:center;gap:8px;padding:10px 0;color:var(--text3);font-size:13px;font-weight:500;margin-top:8px;border-top:1px solid var(--border);width:100%;transition:var(--trans)}
+.add-ex-btn:hover{color:var(--text)}
+.add-ex-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+/* reset all checkbox sessions btn */
+.reset-session-btn{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);padding:6px 0;transition:var(--trans)}
+.reset-session-btn:hover{color:var(--text2)}
+.reset-session-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+
+/* PR TABLE */
+.pr-table{width:100%;font-size:13px;border-collapse:collapse}
+.pr-table th{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;text-align:left;padding:8px 0;font-weight:500;border-bottom:1px solid var(--border)}
+.pr-table td{padding:10px 0;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+.pr-table tr:last-child td{border-bottom:none}
+.pr-name{color:var(--text)!important;font-weight:500}
+.pr-val{color:var(--white)!important;font-family:var(--mono);font-weight:500}
+
+/* SECTION TITLE */
+.section-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:12px}
+
+/* FAB */
+.fab{position:fixed;bottom:100px;right:20px;width:52px;height:52px;background:var(--white);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(0,0,0,0.5);z-index:99;transition:var(--trans)}
+.fab:hover{background:var(--accent);transform:scale(1.06)}
+.fab svg{width:22px;height:22px;stroke:#000;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* RANGE INPUT */
+input[type=range]{padding:0;height:6px;cursor:pointer;accent-color:var(--white)}
+
+/* TABS */
+.filter-tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.filter-tab{padding:7px 14px;border-radius:var(--rad-xs);font-size:13px;font-weight:500;color:var(--text3);background:var(--bg3);border:1px solid var(--border);transition:var(--trans)}
+.filter-tab.active,.filter-tab:hover{background:var(--bg4);color:var(--text);border-color:var(--border2)}
+.filter-tab.active{color:var(--white);border-color:var(--border3)}
+
+/* DASHBOARD */
+.dash-section{margin-bottom:28px}
+.greeting{font-size:24px;font-weight:600;color:var(--white);letter-spacing:-0.3px;margin-bottom:4px}
+.greeting-sub{font-size:14px;color:var(--text3);margin-bottom:24px}
+.quick-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rad);padding:18px;margin-bottom:10px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:var(--trans)}
+.quick-card:hover{background:var(--bg3);border-color:var(--border2)}
+.quick-icon{width:42px;height:42px;border-radius:var(--rad-sm);background:var(--bg4);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.quick-icon svg{width:20px;height:20px;stroke:var(--text2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.quick-text h3{font-size:15px;font-weight:600;color:var(--white)}
+.quick-text p{font-size:13px;color:var(--text3);margin-top:2px}
+.quick-arrow{margin-left:auto;width:18px;height:18px;stroke:var(--text3);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* HISTORY LOG */
+.log-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.log-item:last-child{border-bottom:none}
+.log-dot{width:8px;height:8px;border-radius:50%;background:var(--border3);margin-top:5px;flex-shrink:0}
+.log-content{flex:1}
+.log-name{font-size:14px;font-weight:500;color:var(--text)}
+.log-meta{font-size:12px;color:var(--text3);margin-top:2px}
+
+/* MOBILE ADJUSTMENTS */
+@media(max-width:480px){
+  .stats-row{grid-template-columns:repeat(3,1fr)}
+  .form-row{grid-template-columns:1fr}
+  .stat-card .num{font-size:22px}
+}
+@media(min-width:640px){
+  .page{max-width:680px;margin:0 auto;padding:32px 24px}
+  .fab{right:calc(50% - 320px + 20px)}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="main">
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dash">
+      <div class="greeting" id="greeting-text">Guten Tag</div>
+      <div class="greeting-sub" id="greeting-date"></div>
+      <div class="stats-row" id="dash-stats">
+        <div class="stat-card"><div class="num" id="ds-todos">0</div><div class="lbl">Offen</div></div>
+        <div class="stat-card"><div class="num" id="ds-goals">0</div><div class="lbl">Ziele</div></div>
+        <div class="stat-card"><div class="num" id="ds-workouts">0</div><div class="lbl">Workouts</div></div>
+      </div>
+
+      <div class="dash-section">
+        <div class="section-title">Übersicht</div>
+        <div class="quick-card" onclick="switchPage('todo')">
+          <div class="quick-icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+          <div class="quick-text"><h3>To-Do</h3><p id="ds-todo-text">Keine offenen Aufgaben</p></div>
+          <svg class="quick-arrow" viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        </div>
+        <div class="quick-card" onclick="switchPage('goals')">
+          <div class="quick-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+          <div class="quick-text"><h3>Ziele</h3><p id="ds-goal-text">Keine aktiven Ziele</p></div>
+          <svg class="quick-arrow" viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        </div>
+        <div class="quick-card" onclick="switchPage('gym')">
+          <div class="quick-icon"><svg viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M4 3h16a1 1 0 011 1v16a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M8 10h8M8 14h5"/></svg></div>
+          <div class="quick-text"><h3>Gym</h3><p id="ds-gym-text">Kein Training geplant</p></div>
+          <svg class="quick-arrow" viewBox="0 0 24 24"><polyline points="9,18 15,12 9,6"/></svg>
+        </div>
+      </div>
+
+      <div class="dash-section">
+        <div class="section-title">Fortschritt heute</div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+            <span style="font-size:14px;color:var(--text2)">Aufgaben erledigt</span>
+            <span style="font-size:14px;font-weight:600;color:var(--white)" id="dash-prog-text">0 / 0</span>
+          </div>
+          <div class="prog-track"><div class="prog-fill" id="dash-prog-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TODO PAGE -->
+    <div class="page" id="page-todo">
+      <div class="page-header">
+        <h1>To-Do</h1>
+        <p id="todo-progress-text">0 von 0 erledigt</p>
+      </div>
+      <div class="prog-track" style="margin-bottom:20px"><div class="prog-fill" id="todo-prog-bar" style="width:0%"></div></div>
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" placeholder="Aufgaben suchen…" id="todo-search" oninput="renderTodos()">
+      </div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="setTodoFilter('all',this)">Alle</button>
+        <button class="filter-tab" onclick="setTodoFilter('open',this)">Offen</button>
+        <button class="filter-tab" onclick="setTodoFilter('done',this)">Erledigt</button>
+        <button class="filter-tab" onclick="setTodoFilter('high',this)">Hoch</button>
+      </div>
+      <div id="todo-list"></div>
+    </div>
+
+    <!-- GOALS PAGE -->
+    <div class="page" id="page-goals">
+      <div class="page-header">
+        <h1>Ziele</h1>
+        <p id="goals-sub">Verfolge deinen Fortschritt</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="num" id="gs-active">0</div><div class="lbl">Aktiv</div></div>
+        <div class="stat-card"><div class="num" id="gs-done">0</div><div class="lbl">Erreicht</div></div>
+        <div class="stat-card"><div class="num" id="gs-avg">0%</div><div class="lbl">Ø Fortschritt</div></div>
+      </div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" onclick="setGoalFilter('all',this)">Alle</button>
+        <button class="filter-tab" onclick="setGoalFilter('active',this)">Aktiv</button>
+        <button class="filter-tab" onclick="setGoalFilter('done',this)">Erreicht</button>
+      </div>
+      <div id="goals-list"></div>
+    </div>
+
+    <!-- GYM PAGE -->
+    <div class="page" id="page-gym">
+      <div class="page-header">
+        <h1>Gym Tracker</h1>
+        <p>Trainiere smarter</p>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="num" id="gym-s-plans">0</div><div class="lbl">Pläne</div></div>
+        <div class="stat-card"><div class="num" id="gym-s-sessions">0</div><div class="lbl">Sessions</div></div>
+        <div class="stat-card"><div class="num" id="gym-s-exs">0</div><div class="lbl">Übungen</div></div>
+      </div>
+      <div style="margin-bottom:20px">
+        <div class="section-title">Trainingspläne</div>
+        <div id="gym-plans-list"></div>
+        <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:6px" onclick="openModal('plan')">
+          <svg style="width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Neuer Trainingsplan
+        </button>
+      </div>
+      <div style="margin-bottom:20px">
+        <div class="section-title">Persönliche Rekorde</div>
+        <div class="card card-sm">
+          <table class="pr-table" id="pr-table"><thead><tr><th>Übung</th><th>Gewicht</th><th>Reps</th></tr></thead><tbody id="pr-body"></tbody></table>
+          <div id="pr-empty" class="empty-state" style="padding:20px"><p>Noch keine Daten</p></div>
+        </div>
+      </div>
+      <div>
+        <div class="section-title">Letzte Workouts</div>
+        <div class="card card-sm" id="gym-history-card">
+          <div id="gym-history"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- BOTTOM NAV -->
+  <nav id="nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" onclick="switchPage('dash')" id="nav-dash">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Start
+      </button>
+      <button class="nav-btn" onclick="switchPage('todo')" id="nav-todo">
+        <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        To-Do
+      </button>
+      <button class="nav-btn" onclick="switchPage('goals')" id="nav-goals">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+        Ziele
+      </button>
+      <button class="nav-btn" onclick="switchPage('gym')" id="nav-gym">
+        <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M4 3h16a1 1 0 011 1v16a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1z"/><path d="M8 10h8M8 14h5"/></svg>
+        Gym
+      </button>
+    </div>
+  </nav>
+</div><!-- /app -->
+
+<!-- FAB -->
+<button class="fab" id="fab-btn" onclick="handleFab()" title="Hinzufügen">
+  <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<!-- TODO MODAL -->
+<div class="modal-overlay" id="modal-todo">
+  <div class="modal">
+    <h2 id="todo-modal-title">Neue Aufgabe</h2>
+    <input type="hidden" id="todo-edit-id">
+    <div class="form-group"><label>Aufgabe</label><input type="text" id="todo-name" placeholder="Was musst du tun?"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Priorität</label>
+        <select id="todo-priority">
+          <option value="low">Niedrig</option>
+          <option value="mid">Mittel</option>
+          <option value="high">Hoch</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Fällig am</label><input type="date" id="todo-due"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('todo')">Abbrechen</button>
+      <button class="btn btn-primary" onclick="saveTodo()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- GOAL MODAL -->
+<div class="modal-overlay" id="modal-goal">
+  <div class="modal">
+    <h2 id="goal-modal-title">Neues Ziel</h2>
+    <input type="hidden" id="goal-edit-id">
+    <div class="form-group"><label>Zielname</label><input type="text" id="goal-name" placeholder="Was möchtest du erreichen?"></div>
+    <div class="form-group"><label>Beschreibung</label><textarea id="goal-desc" rows="2" placeholder="Kurze Beschreibung…" style="resize:none"></textarea></div>
+    <div class="form-row">
+      <div class="form-group"><label>Enddatum</label><input type="date" id="goal-date"></div>
+      <div class="form-group"><label>Fortschritt: <span id="goal-pct-lbl">0%</span></label>
+        <input type="range" min="0" max="100" value="0" id="goal-pct" step="1" oninput="document.getElementById('goal-pct-lbl').textContent=this.value+'%'">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('goal')">Abbrechen</button>
+      <button class="btn btn-primary" onclick="saveGoal()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- PLAN MODAL -->
+<div class="modal-overlay" id="modal-plan">
+  <div class="modal">
+    <h2>Neuer Trainingsplan</h2>
+    <div class="form-group"><label>Planname</label><input type="text" id="plan-name" placeholder="z.B. Push, Pull, Legs…"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('plan')">Abbrechen</button>
+      <button class="btn btn-primary" onclick="savePlan()">Erstellen</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXERCISE MODAL -->
+<div class="modal-overlay" id="modal-ex">
+  <div class="modal">
+    <h2>Übung hinzufügen</h2>
+    <input type="hidden" id="ex-plan-id">
+    <div class="form-group"><label>Übungsname</label><input type="text" id="ex-name" placeholder="z.B. Bankdrücken"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Gewicht (kg)</label><input type="number" id="ex-weight" placeholder="60" min="0" step="0.5"></div>
+      <div class="form-group"><label>Wiederholungen</label><input type="number" id="ex-reps" placeholder="10" min="1"></div>
+    </div>
+    <div class="form-group"><label>Sätze</label><input type="number" id="ex-sets" placeholder="3" min="1" style="max-width:160px"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('ex')">Abbrechen</button>
+      <button class="btn btn-primary" onclick="saveExercise()">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// DATA
+let data = {todos:[],goals:[],plans:[]};
+let todoFilter='all', goalFilter='all';
+let currentPage='dash';
+
+function load(){try{const s=localStorage.getItem('focusapp');if(s)data=JSON.parse(s);}catch(e){}}
+function save(){try{localStorage.setItem('focusapp',JSON.stringify(data));}catch(e){}}
+
+// NAV
+function switchPage(pg){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+pg).classList.add('active');
+  document.getElementById('nav-'+pg).classList.add('active');
+  currentPage=pg;
+  if(pg==='todo')renderTodos();
+  else if(pg==='goals')renderGoals();
+  else if(pg==='gym')renderGym();
+  else renderDash();
+}
+
+function handleFab(){
+  if(currentPage==='todo')openModal('todo');
+  else if(currentPage==='goals')openModal('goal');
+  else if(currentPage==='gym')openModal('plan');
+  else switchPage('todo');
+}
+
+// MODAL
+function openModal(type){
+  if(type==='todo'){
+    document.getElementById('todo-edit-id').value='';
+    document.getElementById('todo-name').value='';
+    document.getElementById('todo-priority').value='mid';
+    document.getElementById('todo-due').value='';
+    document.getElementById('todo-modal-title').textContent='Neue Aufgabe';
+  }else if(type==='goal'){
+    document.getElementById('goal-edit-id').value='';
+    document.getElementById('goal-name').value='';
+    document.getElementById('goal-desc').value='';
+    document.getElementById('goal-date').value='';
+    document.getElementById('goal-pct').value=0;
+    document.getElementById('goal-pct-lbl').textContent='0%';
+    document.getElementById('goal-modal-title').textContent='Neues Ziel';
+  }else if(type==='plan'){
+    document.getElementById('plan-name').value='';
+  }else if(type==='ex'){
+    document.getElementById('ex-name').value='';
+    document.getElementById('ex-weight').value='';
+    document.getElementById('ex-reps').value='';
+    document.getElementById('ex-sets').value='';
+    document.getElementById('ex-date').value=new Date().toISOString().split('T')[0];
+  }
+  document.getElementById('modal-'+type).classList.add('open');
+  setTimeout(()=>{
+    const first=document.querySelector('#modal-'+type+' input[type=text]');
+    if(first)first.focus();
+  },100);
+}
+function closeModal(type){document.getElementById('modal-'+type).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(o=>{o.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');});});
+
+// TODO
+function saveTodo(){
+  const name=document.getElementById('todo-name').value.trim();
+  if(!name)return;
+  const id=document.getElementById('todo-edit-id').value;
+  const obj={id:id||Date.now().toString(),name,priority:document.getElementById('todo-priority').value,due:document.getElementById('todo-due').value,done:false,created:new Date().toISOString()};
+  if(id){const i=data.todos.findIndex(t=>t.id===id);if(i>=0){obj.done=data.todos[i].done;data.todos[i]=obj;}}
+  else data.todos.unshift(obj);
+  save();closeModal('todo');renderTodos();renderDash();
+}
+
+function toggleTodo(id){
+  const t=data.todos.find(x=>x.id===id);
+  if(t){t.done=!t.done;save();renderTodos();renderDash();}
+}
+
+function deleteTodo(id){
+  data.todos=data.todos.filter(t=>t.id!==id);
+  save();renderTodos();renderDash();
+}
+
+function editTodo(id){
+  const t=data.todos.find(x=>x.id===id);
+  if(!t)return;
+  document.getElementById('todo-edit-id').value=t.id;
+  document.getElementById('todo-name').value=t.name;
+  document.getElementById('todo-priority').value=t.priority;
+  document.getElementById('todo-due').value=t.due||'';
+  document.getElementById('todo-modal-title').textContent='Aufgabe bearbeiten';
+  document.getElementById('modal-todo').classList.add('open');
+}
+
+function setTodoFilter(f,el){
+  todoFilter=f;
+  document.querySelectorAll('#page-todo .filter-tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderTodos();
+}
+
+const priLabel={low:'Niedrig',mid:'Mittel',high:'Hoch'};
+const priBadge={low:'badge-low',mid:'badge-mid',high:'badge-high'};
+
+function renderTodos(){
+  const q=document.getElementById('todo-search').value.toLowerCase();
+  let list=data.todos;
+  if(q)list=list.filter(t=>t.name.toLowerCase().includes(q));
+  if(todoFilter==='open')list=list.filter(t=>!t.done);
+  else if(todoFilter==='done')list=list.filter(t=>t.done);
+  else if(todoFilter==='high')list=list.filter(t=>t.priority==='high');
+  list=[...list].sort((a,b)=>{if(a.done!==b.done)return a.done?1:-1;const po={high:0,mid:1,low:2};return (po[a.priority]||1)-(po[b.priority]||1);});
+  const el=document.getElementById('todo-list');
+  const done=data.todos.filter(t=>t.done).length;
+  const total=data.todos.length;
+  document.getElementById('todo-progress-text').textContent=`${done} von ${total} erledigt`;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('todo-prog-bar').style.width=pct+'%';
+  if(!list.length){
+    el.innerHTML=`<div class="empty-state"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg><p>Keine Aufgaben gefunden</p></div>`;
+    return;
+  }
+  el.innerHTML=list.map(t=>{
+    const dateStr=t.due?`<span class="todo-date">${formatDate(t.due)}</span>`:'';
+    return `<div class="card">
+      <div class="todo-item">
+        <div class="todo-check${t.done?' done':''}" onclick="toggleTodo('${t.id}')">
+          <svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>
+        </div>
+        <div class="todo-content">
+          <div class="todo-title${t.done?' done':''}">${esc(t.name)}</div>
+          <div class="todo-meta">
+            <span class="badge ${priBadge[t.priority]}">${priLabel[t.priority]}</span>
+            ${dateStr}
+          </div>
+        </div>
+        <div class="todo-actions">
+          <button class="btn-icon" onclick="editTodo('${t.id}')" title="Bearbeiten"><svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+          <button class="btn-icon" onclick="deleteTodo('${t.id}')" title="Löschen"><svg viewBox="0 0 24 24"><polyline points="3,6 5,6 21,6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// GOALS
+function saveGoal(){
+  const name=document.getElementById('goal-name').value.trim();
+  if(!name)return;
+  const id=document.getElementById('goal-edit-id').value;
+  const obj={id:id||Date.now().toString(),name,desc:document.getElementById('goal-desc').value,date:document.getElementById('goal-date').value,pct:parseInt(document.getElementById('goal-pct').value),done:false};
+  if(obj.pct>=100)obj.done=true;
+  if(id){const i=data.goals.findIndex(g=>g.id===id);if(i>=0){obj.done=data.goals[i].done||obj.pct>=100;data.goals[i]=obj;}}
+  else data.goals.unshift(obj);
+  save();closeModal('goal');renderGoals();renderDash();
+}
+
+function deleteGoal(id){data.goals=data.goals.filter(g=>g.id!==id);save();renderGoals();renderDash();}
+
+function editGoal(id){
+  const g=data.goals.find(x=>x.id===id);if(!g)return;
+  document.getElementById('goal-edit-id').value=g.id;
+  document.getElementById('goal-name').value=g.name;
+  document.getElementById('goal-desc').value=g.desc||'';
+  document.getElementById('goal-date').value=g.date||'';
+  document.getElementById('goal-pct').value=g.pct;
+  document.getElementById('goal-pct-lbl').textContent=g.pct+'%';
+  document.getElementById('goal-modal-title').textContent='Ziel bearbeiten';
+  document.getElementById('modal-goal').classList.add('open');
+}
+
+function toggleGoalDone(id){
+  const g=data.goals.find(x=>x.id===id);
+  if(g){g.done=!g.done;if(g.done)g.pct=100;save();renderGoals();renderDash();}
+}
+
+function setGoalFilter(f,el){
+  goalFilter=f;
+  document.querySelectorAll('#page-goals .filter-tab').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  renderGoals();
+}
+
+function renderGoals(){
+  const active=data.goals.filter(g=>!g.done).length;
+  const done=data.goals.filter(g=>g.done).length;
+  const avg=data.goals.length?Math.round(data.goals.reduce((s,g)=>s+g.pct,0)/data.goals.length):0;
+  document.getElementById('gs-active').textContent=active;
+  document.getElementById('gs-done').textContent=done;
+  document.getElementById('gs-avg').textContent=avg+'%';
+  document.getElementById('goals-sub').textContent=`${active} aktiv · ${done} erreicht`;
+  let list=data.goals;
+  if(goalFilter==='active')list=list.filter(g=>!g.done);
+  else if(goalFilter==='done')list=list.filter(g=>g.done);
+  const el=document.getElementById('goals-list');
+  if(!list.length){
+    el.innerHTML=`<div class="empty-state"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg><p>Noch keine Ziele</p></div>`;
+    return;
+  }
+  el.innerHTML=list.map(g=>`<div class="card">
+    <div class="goal-header">
+      <div class="goal-name">${esc(g.name)}</div>
+      <div style="display:flex;gap:6px;align-items:center">
+        ${g.done?'<span class="done-chip">Erreicht</span>':''}
+        <button class="btn-icon" onclick="editGoal('${g.id}')" title="Bearbeiten"><svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+        <button class="btn-icon" onclick="deleteGoal('${g.id}')" title="Löschen"><svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round"><polyline points="3,6 5,6 21,6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button>
+      </div>
+    </div>
+    ${g.desc?`<div class="goal-desc">${esc(g.desc)}</div>`:''}
+    <div class="prog-track"><div class="prog-fill goal" style="width:${g.pct}%"></div></div>
+    <div class="goal-foot">
+      <span class="goal-pct">${g.pct}%</span>
+      ${g.date?`<span class="goal-date">bis ${formatDate(g.date)}</span>`:''}
+      <button onclick="toggleGoalDone('${g.id}')" class="btn-ghost" style="padding:5px 12px;font-size:12px">${g.done?'Reaktivieren':'Als erreicht'}</button>
+    </div>
+  </div>`).join('');
+}
+
+// GYM
+function savePlan(){
+  const name=document.getElementById('plan-name').value.trim();
+  if(!name)return;
+  data.plans.push({id:Date.now().toString(),name,exercises:[]});
+  save();closeModal('plan');renderGym();
+}
+
+function deletePlan(id){data.plans=data.plans.filter(p=>p.id!==id);save();renderGym();}
+
+function openAddExercise(planId){
+  document.getElementById('ex-plan-id').value=planId;
+  openModal('ex');
+}
+
+function saveExercise(){
+  const planId=document.getElementById('ex-plan-id').value;
+  const plan=data.plans.find(p=>p.id===planId);
+  if(!plan)return;
+  const name=document.getElementById('ex-name').value.trim();
+  if(!name)return;
+  const ex={id:Date.now().toString(),name,weight:parseFloat(document.getElementById('ex-weight').value)||0,reps:parseInt(document.getElementById('ex-reps').value)||0,sets:parseInt(document.getElementById('ex-sets').value)||0,checked:false};
+  plan.exercises.push(ex);
+  save();closeModal('ex');renderGym();
+}
+
+function deleteExercise(planId,exId){
+  const plan=data.plans.find(p=>p.id===planId);
+  if(plan){plan.exercises=plan.exercises.filter(e=>e.id!==exId);save();renderGym();}
+}
+
+function toggleExCheck(planId,exId){
+  const plan=data.plans.find(p=>p.id===planId);
+  if(!plan)return;
+  const ex=plan.exercises.find(e=>e.id===exId);
+  if(!ex)return;
+  ex.checked=!ex.checked;
+  save();
+  // DOM update without full re-render
+  const row=document.getElementById('exrow-'+exId);
+  const chk=document.getElementById('exchk-'+exId);
+  if(row){row.classList.toggle('checked',ex.checked);}
+  if(chk){chk.classList.toggle('on',ex.checked);}
+  updatePlanHeader(planId);
+}
+
+function updateExWeight(planId,exId,val){
+  const plan=data.plans.find(p=>p.id===planId);
+  if(!plan)return;
+  const ex=plan.exercises.find(e=>e.id===exId);
+  if(!ex)return;
+  const n=parseFloat(val);
+  if(!isNaN(n)&&n>=0){ex.weight=n;save();}
+}
+
+function nudgeWeight(planId,exId,delta){
+  const plan=data.plans.find(p=>p.id===planId);
+  if(!plan)return;
+  const ex=plan.exercises.find(e=>e.id===exId);
+  if(!ex)return;
+  ex.weight=Math.max(0,Math.round((ex.weight+delta)*2)/2);
+  save();
+  const inp=document.getElementById('wt-'+exId);
+  if(inp)inp.value=ex.weight;
+  updatePRs();
+}
+
+function updatePRs(){
+  const allEx={};
+  data.plans.forEach(p=>p.exercises.forEach(e=>{
+    if(!allEx[e.name]||e.weight>allEx[e.name].weight)allEx[e.name]=e;
+  }));
+  const prKeys=Object.keys(allEx);
+  const prBody=document.getElementById('pr-body');
+  const prEmpty=document.getElementById('pr-empty');
+  if(prKeys.length){
+    prBody.innerHTML=prKeys.map(k=>`<tr><td class="pr-name">${esc(k)}</td><td class="pr-val">${allEx[k].weight}kg</td><td class="pr-val">${allEx[k].reps}</td></tr>`).join('');
+    prEmpty.style.display='none';
+  } else {prBody.innerHTML='';prEmpty.style.display='block';}
+}
+
+function updatePlanHeader(planId){
+  const plan=data.plans.find(p=>p.id===planId);
+  if(!plan)return;
+  const done=plan.exercises.filter(e=>e.checked).length;
+  const total=plan.exercises.length;
+  const countEl=document.getElementById('plan-count-'+planId);
+  if(countEl)countEl.textContent=`${done}/${total} erledigt`;
+}
+
+function resetSession(planId){
+  const plan=data.plans.find(p=>p.id===planId);
+  if(!plan)return;
+  plan.exercises.forEach(e=>e.checked=false);
+  save();renderGym();
+}
+
+function togglePlan(id){
+  const header=document.querySelector(`[data-plan="${id}"]`);
+  const body=document.getElementById('plan-body-'+id);
+  if(!header||!body)return;
+  const open=body.classList.contains('open');
+  body.classList.toggle('open',!open);
+  header.classList.toggle('open',!open);
+}
+
+function renderGym(){
+  const totalEx=data.plans.reduce((s,p)=>s+p.exercises.length,0);
+  document.getElementById('gym-s-plans').textContent=data.plans.length;
+  document.getElementById('gym-s-sessions').textContent=data.plans.reduce((s,p)=>s+(p.exercises.filter(e=>e.checked).length===p.exercises.length&&p.exercises.length>0?1:0),0);
+  document.getElementById('gym-s-exs').textContent=totalEx;
+
+  const el=document.getElementById('gym-plans-list');
+  if(!data.plans.length){
+    el.innerHTML=`<div class="empty-state"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><p>Noch keine Pläne</p></div>`;
+  } else {
+    el.innerHTML=data.plans.map(p=>{
+      const done=p.exercises.filter(e=>e.checked).length;
+      const total=p.exercises.length;
+      return `<div class="workout-plan">
+        <div class="plan-header" data-plan="${p.id}" onclick="togglePlan('${p.id}')">
+          <div class="plan-header-left">
+            <div>
+              <div class="plan-name">${esc(p.name)}</div>
+              <div class="plan-count" id="plan-count-${p.id}">${done}/${total} erledigt</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn-icon" onclick="event.stopPropagation();deletePlan('${p.id}')" title="Löschen"><svg viewBox="0 0 24 24"><polyline points="3,6 5,6 21,6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button>
+            <svg class="plan-chevron" viewBox="0 0 24 24"><polyline points="6,9 12,15 18,9"/></svg>
+          </div>
+        </div>
+        <div class="plan-body" id="plan-body-${p.id}">
+          ${p.exercises.map(e=>`<div class="ex-row${e.checked?' checked':''}" id="exrow-${e.id}">
+            <div class="ex-check${e.checked?' on':''}" id="exchk-${e.id}" onclick="toggleExCheck('${p.id}','${e.id}')">
+              <svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg>
+            </div>
+            <div class="ex-main">
+              <div class="ex-name">${esc(e.name)}</div>
+              <div class="ex-stats">
+                <span class="ex-stat">${e.sets} Sätze × ${e.reps} Reps</span>
+                <div class="ex-weight-wrap">
+                  <button class="wt-btn" onclick="nudgeWeight('${p.id}','${e.id}',-2.5)" title="-2.5kg">−</button>
+                  <input class="wt-input" id="wt-${e.id}" type="number" value="${e.weight}" min="0" step="0.5" onchange="updateExWeight('${p.id}','${e.id}',this.value)" onclick="event.stopPropagation()">
+                  <span class="wt-kg">kg</span>
+                  <button class="wt-btn" onclick="nudgeWeight('${p.id}','${e.id}',2.5)" title="+2.5kg">+</button>
+                </div>
+              </div>
+            </div>
+            <button class="btn-icon" onclick="deleteExercise('${p.id}','${e.id}')" style="flex-shrink:0"><svg viewBox="0 0 24 24"><polyline points="3,6 5,6 21,6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button>
+          </div>`).join('')}
+          <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:10px;margin-top:8px">
+            <button class="add-ex-btn" style="border-top:none;margin-top:0;padding-top:0" onclick="openAddExercise('${p.id}')">
+              <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Übung hinzufügen
+            </button>
+            <button class="reset-session-btn" onclick="resetSession('${p.id}')">
+              <svg viewBox="0 0 24 24"><polyline points="1,4 1,10 7,10"/><path d="M3.51 15a9 9 0 101.11-4.78"/></svg>
+              Zurücksetzen
+            </button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  updatePRs();
+
+  // History — show plan completion events
+  const histEl=document.getElementById('gym-history');
+  const allExList=[];
+  data.plans.forEach(p=>p.exercises.forEach(e=>allExList.push({planName:p.name,...e})));
+  if(!allExList.length){
+    histEl.innerHTML=`<div class="empty-state" style="padding:20px"><p>Noch keine Übungen</p></div>`;
+  } else {
+    histEl.innerHTML=allExList.slice(0,8).map(l=>`<div class="log-item">
+      <div class="log-dot${l.checked?' style="background:var(--text2)"':''}"></div>
+      <div class="log-content">
+        <div class="log-name">${esc(l.name)}</div>
+        <div class="log-meta">${l.planName} · ${l.sets}×${l.reps} · ${l.weight}kg${l.checked?' · ✓ erledigt':''}</div>
+      </div>
+    </div>`).join('');
+  }
+}
+
+// DASHBOARD
+function renderDash(){
+  const now=new Date();
+  const h=now.getHours();
+  let greet='Guten Tag';
+  if(h<12)greet='Guten Morgen';
+  else if(h>=18)greet='Guten Abend';
+  document.getElementById('greeting-text').textContent=greet;
+  document.getElementById('greeting-date').textContent=now.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  const openTodos=data.todos.filter(t=>!t.done).length;
+  const activeGoals=data.goals.filter(g=>!g.done).length;
+  const totalEx=data.plans.reduce((s,p)=>s+p.exercises.length,0);
+  document.getElementById('ds-todos').textContent=openTodos;
+  document.getElementById('ds-goals').textContent=activeGoals;
+  document.getElementById('ds-workouts').textContent=data.plans.length;
+  document.getElementById('ds-todo-text').textContent=openTodos?`${openTodos} offene Aufgabe${openTodos!==1?'n':''}` :'Alles erledigt ✓';
+  document.getElementById('ds-goal-text').textContent=activeGoals?`${activeGoals} aktives Ziel${activeGoals!==1?'e':''}` :'Keine aktiven Ziele';
+  document.getElementById('ds-gym-text').textContent=data.plans.length?`${data.plans.length} Trainingsplan${data.plans.length!==1?'e':''}` :'Kein Training geplant';
+  const done=data.todos.filter(t=>t.done).length;
+  const total=data.todos.length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('dash-prog-text').textContent=`${done} / ${total}`;
+  document.getElementById('dash-prog-bar').style.width=pct+'%';
+}
+
+// HELPERS
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function formatDate(d){if(!d)return'';try{const dt=new Date(d+'T00:00:00');return dt.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});}catch(e){return d;}}
+
+// INIT
+load();renderDash();
+</script>
+</body>
+</html>
